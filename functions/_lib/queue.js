@@ -22,8 +22,10 @@ export function computeQueue(rows, nowMin) {
   const waiting = active.filter(b => b !== inService);
   let cursor = inService ? Math.max(nowMin, inService.end_min) : nowMin;
   const queue = waiting.map((b, i) => {
-    const eta = cursor;
-    cursor += b.duration_min || (b.end_min - b.start_min) || 30;
+    // الميعاد المحجوز هو الأرضية: حجز الساعة ٧ مش معناه إن دوره دلوقتي.
+    // لو المحل متأخر عن الميعاد، الوقت المتوقع يبقى دلوقتي (cursor أكبر).
+    const eta = Math.max(cursor, b.start_min);
+    cursor = eta + (b.duration_min || (b.end_min - b.start_min) || 30);
     return { ...b, pos: i + 1, eta_min: eta, wait_min: Math.max(0, eta - nowMin) };
   });
   const done = rows.filter(b => b.status === 'done').length;

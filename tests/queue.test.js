@@ -22,12 +22,20 @@ test('لو المحل متأخر، الوقت المتوقع يبدأ من دل�
   assert.equal(q.stats.behind_min, 100);
 });
 
-test('من غير حد جوه، أول واحد هو اللي بعده', () => {
+test('من غير حد جوه، الوقت المتوقع هو الميعاد المحجوز مش دلوقتي', () => {
   const rows = [row({ id: 2, start_min: 630 }), row({ id: 3, start_min: 660 })];
   const q = computeQueue(rows, 600);
   assert.equal(q.now, null);
   assert.equal(q.waiting[0].pos, 1);
-  assert.equal(q.waiting[0].eta_min, 600);
+  assert.equal(q.waiting[0].eta_min, 630);
+  assert.equal(q.waiting[0].wait_min, 30);
+});
+
+test('حجز الساعة ٧ مساءً مش بيطلع ETA دلوقتي (باج الأوديت)', () => {
+  const rows = [row({ id: 9, start_min: 1140 })];
+  const q = computeQueue(rows, 65); // 1:05 ص
+  assert.equal(q.waiting[0].eta_min, 1140);
+  assert.equal(q.waiting[0].wait_min, 1075);
 });
 
 test('تذكرة العميل بتعرف دوره أو إنه جوه', () => {

@@ -134,6 +134,21 @@ export async function onRequestPost({ env, params, request }) {
     return json({ ok: true, called: next.id });
   }
 
+  // مسح حجز غلط أو حجز تجريبي: الحجز والعميل لو مبقاش له حجوزات تانية
+  if (body.op === 'delete') {
+    const id = Number(body.booking_id);
+    const b = await env.DB.prepare('SELECT id, customer_id FROM bookings WHERE id=? AND shop_id=?').bind(id, shop.id).first();
+    if (!b) return bad('الحجز مش موجود', 404);
+    await env.DB.prepare('DELETE FROM bookings WHERE id=? AND shop_id=?').bind(id, shop.id).run();
+    const rest = await env.DB.prepare('SELECT COUNT(*) AS n FROM bookings WHERE customer_id=?').bind(b.customer_id).first();
+    const customerRemoved = !rest || rest.n === 0;
+    if (customerRemoved) {
+      await env.DB.prepare('DELETE FROM waitlist WHERE customer_id=?').bind(b.customer_id).run();
+      await env.DB.prepare('DELETE FROM customers WHERE id=?').bind(b.customer_id).run();
+    }
+    return json({ ok: true, deleted: id, customer_removed: customerRemoved });
+  }
+
   if (body.op === 'import') {
     const lines = String(body.csv || '').split('\n').map(l => l.trim()).filter(Boolean);
     let n = 0;

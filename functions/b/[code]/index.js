@@ -1,12 +1,13 @@
 // تذكرة الحجز: الدور، وقت الوصول، تأكيد الوصول، الإلغاء، التقييم
 import { page, esc, topbar } from '../../_lib/ui.js';
 import { fmtMin } from '../../_lib/slots.js';
+import { maskName } from '../../_lib/queue.js';
 
 export async function onRequestGet({ env, params }) {
   const b = await env.DB.prepare(
-    `SELECT b.*, s.name service, s.price_egp, st.name staff_name, sh.name shop_name, sh.slug shop_slug, sh.address shop_address
+    `SELECT b.*, s.name service, s.price_egp, st.name staff_name, sh.name shop_name, sh.slug shop_slug, sh.address shop_address, c.name customer_name
      FROM bookings b JOIN services s ON s.id=b.service_id LEFT JOIN staff st ON st.id=b.staff_id
-     JOIN shops sh ON sh.id=b.shop_id WHERE b.code=?`
+     JOIN shops sh ON sh.id=b.shop_id JOIN customers c ON c.id=b.customer_id WHERE b.code=?`
   ).bind(params.code).first();
   if (!b) {
     return new Response(page({ title: 'التذكرة مش موجودة · ميعادي', dark: true, body: `${topbar(null)}<div class="wrap narrow" style="padding:60px 18px"><h1>التذكرة مش موجودة</h1><p class="muted" style="margin-top:8px">اتأكد من الكود أو اللينك.</p></div>` }), { status: 404, headers: { 'content-type': 'text/html; charset=utf-8' } });
@@ -31,7 +32,8 @@ ${topbar({ name: b.shop_name, address: b.shop_address })}
     </div>
     <div class="perf on-paper"></div>
     <div class="t-row">
-      <div><b id="svc">${esc(b.service)}</b><span id="meta">${esc(b.staff_name || 'أي حد متاح')} · ${esc(b.date)} · ${fmtMin(b.start_min)}</span></div>
+      <div><b id="svc">${esc(b.service)}</b><span id="meta">${esc(b.date)} · ${fmtMin(b.start_min)}</span>
+        <div class="t-sub" id="who" style="margin-top:2px">الحجز باسم ${esc(maskName(b.customer_name))}${b.staff_name ? ' · مع ' + esc(b.staff_name) : ''}</div></div>
       <div class="t-price" id="price">${b.free_loyalty ? 0 : b.price_egp} <small>ج</small></div>
     </div>
     <div class="steps" id="steps">
@@ -76,6 +78,14 @@ const $ = id => document.getElementById(id);
 let bk = null, state = null, rating = 5;
 
 function fmt(m){const h=Math.floor(m/60),mm=m%60,ap=h<12?'ص':'م';let x=h%12;if(!x)x=12;return x+':'+String(mm).padStart(2,'0')+' '+ap}
+function fmtWait(min){
+  if(!(min>0))return 'دلوقتي';
+  if(min<60)return 'بعد حوالي '+min+' دقيقة';
+  const h=Math.floor(min/60),d=min%60;
+  if(h<24)return 'بعد حوالي '+h+' ساعة'+(d?' و'+d+' دقيقة':'');
+  const days=Math.floor(h/24),hh=h%24;
+  return 'بعد '+days+' يوم'+(hh?' و'+hh+' ساعة':'');
+}
 function setSteps(active){
   const labels=['اتأكد','في الطابور','دورك','خلصت'];
   $('steps').innerHTML=labels.map((l,i)=>'<div class="step '+(i<active?'done':(i===active?'on':''))+'"><i></i><span>'+l+'</span></div>').join('');
@@ -87,7 +97,8 @@ async function loadBooking(){
   if(bk.status==='canceled')$('statusLine').textContent='التذكرة ملغية';
   if(bk.status==='done')$('statusLine').textContent='زيارة مكتملة';
   $('svc').textContent=bk.service;
-  $('meta').textContent=(bk.staff||'أي حد متاح')+' · '+bk.date+' · '+bk.time;
+  $('meta').textContent=bk.date+' · '+bk.time;
+  if($('who'))$('who').textContent='الحجز باسم '+(bk.customer||'')+(bk.staff?' · مع '+bk.staff:'');
   $('price').innerHTML=(bk.price)+' <small>ج</small>';
   if(bk.status==='canceled'){ $('posLabel').textContent='تذكرة ملغية'; $('pos').textContent='—'; $('eta').textContent='الحجز اتلغى'; $('acts').style.display='none'; setSteps(0); return; }
   if(bk.status==='done'){ $('posLabel').textContent='زيارة مكتملة'; $('pos').textContent='✓'; $('eta').textContent='شكرًا لزيارتك'; $('acts').style.display='none'; setSteps(4); $('reviewPanel').style.display='block'; }
@@ -104,8 +115,8 @@ async function loadQueue(){
     else if(m.state==='waiting'){
       $('posLabel').textContent='دورك في الطابور';
       $('pos').textContent=m.pos;
-      $('eta').innerHTML='بعد حوالي <b>'+m.wait_min+' دقيقة</b>';
-      $('etaTime').textContent=m.eta?('الوصول حوالي '+m.eta):'';
+      $('eta').innerHTML='<b>'+fmtWait(m.wait_min)+'</b>';
+      $('etaTime').textContent=m.eta?('الميعاد '+m.eta):'';
       setSteps(1);
     } else { $('eta').textContent=''; }
   }catch(e){}
