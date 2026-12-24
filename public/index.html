@@ -109,13 +109,29 @@ body.dark .sect .sub{color:var(--mut)}
 </div>
 <script>
 const $ = id => document.getElementById(id);
+function arCount(n, one, two, few){
+  if(n === 1) return one;
+  if(n === 2) return two;
+  if(n >= 3 && n <= 10) return n + ' ' + few;
+  return n + ' ' + one;
+}
+function waitText(min){
+  min = Math.max(0, Math.round(+min || 0));
+  const mins = n => arCount(n, 'دقيقة', 'دقيقتين', 'دقايق');
+  const hrs  = n => arCount(n, 'ساعة', 'ساعتين', 'ساعات');
+  if(min < 60) return mins(min);
+  const h = Math.floor(min/60), m = min%60;
+  if(h < 24) return m ? hrs(h) + ' و' + mins(m) : hrs(h);
+  const d = Math.floor(h/24), rh = h%24;
+  return rh ? arCount(d, 'يوم', 'يومين', 'أيام') + ' و' + hrs(rh) : arCount(d, 'يوم', 'يومين', 'أيام');
+}
 async function demo(){
   try{
     const r = await fetch('/api/s/demo-salon/queue');
     const d = await r.json();
     if(!d.ok) throw 0;
     if(d.now){ const n = d.waiting[0]; $('dNum').innerHTML = (n?n.pos:'—') + '<small>دور</small>'; $('dEta').innerHTML = 'داخل دلوقتي: ' + d.now.name; $('dSvc').textContent = d.now.service; $('dWho').textContent = d.now.staff || ''; }
-    else if(d.waiting.length){ const w = d.waiting[0]; $('dNum').innerHTML = w.pos + '<small>دور</small>'; $('dEta').innerHTML = 'بعد حوالي <b>' + w.wait_min + ' دقيقة</b>'; $('dSvc').textContent = w.service; $('dWho').textContent = w.name; }
+    else if(d.waiting.length){ const w = d.waiting[0]; $('dNum').innerHTML = w.pos + '<small>دور</small>'; $('dEta').innerHTML = 'بعد حوالي <b>' + waitText(w.wait_min) + '</b>'; $('dSvc').textContent = w.service; $('dWho').textContent = w.name; }
     else { $('dNum').innerHTML = '0<small>دور</small>'; $('dEta').textContent = 'الطابور فاضي'; $('dSvc').textContent = 'احجز أول دور'; $('dWho').textContent = ''; }
     $('dWait').textContent = d.stats.waiting;
   }catch(e){ $('dEta').textContent = 'الديمو مش متاح دلوقتي'; }

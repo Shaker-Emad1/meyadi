@@ -53,6 +53,22 @@ ${topbar(shop)}
 const SLUG = ${JSON.stringify(shop.slug)};
 const CODE = new URLSearchParams(location.search).get('code') || '';
 const $ = id => document.getElementById(id);
+function arCount(n, one, two, few){
+  if(n === 1) return one;
+  if(n === 2) return two;
+  if(n >= 3 && n <= 10) return n + ' ' + few;
+  return n + ' ' + one;
+}
+function waitText(min){
+  min = Math.max(0, Math.round(+min || 0));
+  const mins = n => arCount(n, 'دقيقة', 'دقيقتين', 'دقايق');
+  const hrs  = n => arCount(n, 'ساعة', 'ساعتين', 'ساعات');
+  if(min < 60) return mins(min);
+  const h = Math.floor(min/60), m = min%60;
+  if(h < 24) return m ? hrs(h) + ' و' + mins(m) : hrs(h);
+  const d = Math.floor(h/24), rh = h%24;
+  return rh ? arCount(d, 'يوم', 'يومين', 'أيام') + ' و' + hrs(rh) : arCount(d, 'يوم', 'يومين', 'أيام');
+}
 const pad = n => String(n).padStart(2,'0');
 function tick(){ const d=new Date(); $('clock').textContent = pad(d.getHours())+':'+pad(d.getMinutes()); }
 async function load(){
@@ -69,7 +85,7 @@ async function load(){
       $('mineCard').style.display='block';
       $('minePos').textContent = d.mine.state==='serving' ? 'دورك' : d.mine.pos;
       $('mineEta').textContent = d.mine.state==='serving' ? 'ادخل دلوقتي' : ('الوصول '+d.mine.eta);
-      $('mineNote').textContent = d.mine.state==='serving' ? 'ادخل للمحل' : ('بعد حوالي '+d.mine.wait_min+' دقيقة');
+      $('mineNote').textContent = d.mine.state==='serving' ? 'ادخل للمحل' : ('بعد حوالي '+waitText(d.mine.wait_min));
     }
   }catch(e){}
 }

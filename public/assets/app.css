@@ -156,10 +156,10 @@ body:not(.dark) .t-wait{background:#EFE9DB;color:#6C6659}
 .offer .big{font-family:'Alexandria';font-weight:900;font-size:38px;letter-spacing:0;line-height:1;white-space:nowrap;display:flex;align-items:flex-start;gap:2px}
 .offer .big small{font-family:'IBM Plex Sans Arabic';font-size:11px;color:#A9A294;font-weight:600}
 .srow{display:flex;align-items:baseline;gap:8px;padding:11px 0;border-bottom:1px solid #E2DAC8}
-.srow .nm{font-size:14px;font-weight:600;min-width:0}
-.srow .dots{flex:1;border-bottom:1.5px dotted #BDB3A0;transform:translateY(-4px)}
-.srow .du{font-size:10.5px;color:var(--mut2);font-weight:600;white-space:nowrap}
-.srow .pr{font-family:'Alexandria';font-weight:700;font-size:15px;white-space:nowrap}
+.srow .nm{font-size:14px;font-weight:600;min-width:0;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.srow .dots{flex:1 1 8px;min-width:8px;border-bottom:1.5px dotted #BDB3A0;transform:translateY(-4px)}
+.srow .du{font-size:10.5px;color:var(--mut2);font-weight:600;white-space:nowrap;flex:none}
+.srow .pr{font-family:'Alexandria';font-weight:700;font-size:15px;white-space:nowrap;flex:none}
 .srow .pr small{font-family:'IBM Plex Sans Arabic';font-size:10px;color:var(--mut2)}
 
 /* ===== chat ===== */
